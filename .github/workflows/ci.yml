@@ -24,6 +24,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: thumbv7em-none-eabihf
+      - name: Install flip-link
+        # .cargo/config.toml selects flip-link as the Cortex-M linker.
+        run: cargo install flip-link --locked --version 0.1.12
       - name: Install ARM size utility
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends binutils-arm-none-eabi
       - name: Cross-compile firmware (analog, release)
