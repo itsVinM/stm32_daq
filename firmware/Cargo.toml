@@ -33,3 +33,4 @@ critical-section = "1.0"
 default = ["analog"]
 analog = []
 digital = []
+thermal-trace = []

@@ -17,6 +17,7 @@ For the detailed pin assignments and file-by-file guide, see
 |---|---|---|
 | `analog` (default) | PA0/PA1 → ADC1, TIM3 TRGO, DMA2, USART2 | On `S` over USART2, captures 8,192 interleaved sample pairs at 10 kpair/s and sends a CRC-protected frame. |
 | `digital` | TIM1 → PA8–PA11; PA6 → TIM3 input capture | Generates four 10 kHz PWM outputs (25%, 50%, 75%, 10%) and reports the measured input period/pulse width/duty cycle. Jumper an output to PA6. |
+| `thermal-trace` | DWT cycle counter, PA5/LD2, USART2 | Runs timed arithmetic, memory, branch, and GPIO-switching workloads, then prints activity-trace CSV rows. |
 
 The ADC DMA ring is **8,192 `u16` samples = 4,096 two-channel pairs**. The
 firmware copies 8,192 pairs into a separate static capture buffer before sending
@@ -27,6 +28,26 @@ The `analog` and `digital` features use TIM3/PA6 differently and must be built
 separately. The bootloader and firmware occupy separate flash regions: 32 KiB
 for the bootloader at `0x0800_0000`, then 480 KiB for the application at
 `0x0800_8000`. SRAM is 96 KiB (`0x2000_0000`–`0x2001_8000`).
+
+Build the optional activity-trace firmware separately:
+
+```bash
+(cd firmware && cargo build --release --locked \
+  --no-default-features --features thermal-trace --target-dir ../target/thermal-trace)
+```
+
+It waits for a host request, then runs four five-second phases and emits a CSV
+trace at 921600 baud. Capture it with:
+
+```bash
+cargo run --release -p capture --bin thermal-trace -- \
+  --port /dev/cu.usbmodemXXXX --out activity.csv
+```
+
+`active_cycles` comes from the Cortex-M DWT counter; `cpu_bit_toggles` is a
+workload-data transition proxy, not a count of physical CPU transistors
+switching. Power coefficients and temperature response still require
+calibration against board measurements.
 
 ## Runtime and safety status
 

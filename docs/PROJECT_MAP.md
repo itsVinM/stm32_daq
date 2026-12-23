@@ -90,6 +90,8 @@ Cortex-M fault-status registers over RTT.
 | [`firmware/src/main.rs`](../firmware/src/main.rs) | Clock setup, Embassy initialization, and compile-time selection of analog or digital mode. |
 | [`firmware/src/analog.rs`](../firmware/src/analog.rs) | ADC1, TIM3 trigger, DMA2 ring, USART2 command handling, and framed capture transmit. |
 | [`firmware/src/digital.rs`](../firmware/src/digital.rs) | TIM1 PWM output task and TIM3/PA6 input-capture task. |
+| [`firmware/src/thermal_trace.rs`](../firmware/src/thermal_trace.rs) | Optional Cortex-M DWT workload profiler that emits CSV activity windows over USART2. |
+| [`host/src/bin/thermal-trace.rs`](../host/src/bin/thermal-trace.rs) | Requests, validates, and saves the STM32F401 workload trace. |
 | [`firmware/src/diagnostics.rs`](../firmware/src/diagnostics.rs) | Linker-symbol-bounded stack watermark and HardFault RTT reporting; does not use the fixed SRAM addresses in `health.rs`. |
 | [`firmware/src/health.rs`](../firmware/src/health.rs) | Experimental clock/RAM checks; not included in the running firmware. Its fixed RAM addresses are unsafe to enable without a linker-layout redesign. |
 | [`firmware/src/mpu.rs`](../firmware/src/mpu.rs) | Experimental direct MPU register setup; not called by current startup. |

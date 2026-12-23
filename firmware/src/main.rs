@@ -10,7 +10,7 @@ use panic_probe as _;
 
 mod diagnostics;
 
-#[cfg(feature = "analog")]
+#[cfg(any(feature = "analog", feature = "thermal-trace"))]
 use embassy_stm32::usart::{Config as UartConfig, Uart};
 
 #[cfg(feature = "analog")]
@@ -19,8 +19,15 @@ mod analog;
 #[cfg(feature = "digital")]
 mod digital;
 
-#[cfg(all(feature = "analog", feature = "digital"))]
-compile_error!("analog and digital both need TIM3/PA6; enable only one");
+#[cfg(feature = "thermal-trace")]
+mod thermal_trace;
+
+#[cfg(any(
+    all(feature = "analog", feature = "digital"),
+    all(feature = "analog", feature = "thermal-trace"),
+    all(feature = "digital", feature = "thermal-trace")
+))]
+compile_error!("analog, digital, and thermal-trace modes must be built separately");
 
 #[cortex_m_rt::exception]
 unsafe fn HardFault(frame: &cortex_m_rt::ExceptionFrame) -> ! {
@@ -56,14 +63,25 @@ async fn main(_spawner: Spawner) {
     info!("booting...");
     diagnostics::report_stack_watermark();
 
-    #[cfg(feature = "analog")]
+    #[cfg(any(feature = "analog", feature = "thermal-trace"))]
     {
         let mut uart_cfg = UartConfig::default();
-        uart_cfg.baudrate = analog::BAUD;
+        #[cfg(feature = "analog")]
+        let baud = analog::BAUD;
+        #[cfg(feature = "thermal-trace")]
+        let baud = thermal_trace::BAUD;
+        uart_cfg.baudrate = baud;
 
         let mut uart = Uart::new_blocking(p.USART2, p.PA3, p.PA2, uart_cfg).unwrap();
-        info!("analog capture mode: USART2 921600 8N1");
-        analog::run(p.ADC1, p.DMA2_CH0, p.PA0, p.PA1, p.TIM3, &mut uart).await;
+
+        #[cfg(feature = "analog")]
+        {
+            info!("analog capture mode: USART2 921600 8N1");
+            analog::run(p.ADC1, p.DMA2_CH0, p.PA0, p.PA1, p.TIM3, &mut uart).await;
+        }
+
+        #[cfg(feature = "thermal-trace")]
+        thermal_trace::run(p.PA5, &mut uart);
     }
 
     #[cfg(feature = "digital")]
@@ -77,7 +95,7 @@ async fn main(_spawner: Spawner) {
         _spawner.spawn(capture_task);
     }
 
-    #[cfg(not(any(feature = "analog", feature = "digital")))]
+    #[cfg(not(any(feature = "analog", feature = "digital", feature = "thermal-trace")))]
     {
         info!("WARNING: no features enabled");
         loop {}
